@@ -1,0 +1,278 @@
+@import "tailwindcss";
+
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.28);
+  --glass-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.06);
+  --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+html {
+  scroll-behavior: auto;
+  background-color: #050914;
+  color: #ffffff;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  background: #050914;
+  color: #ffffff;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.has-custom-cursor,
+  body.has-custom-cursor a,
+  body.has-custom-cursor button {
+    cursor: none !important;
+  }
+}
+
+.font-serif-display {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-mono-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Signature Tidalia pastel-iridescent italic gradient */
+.text-iridescent {
+  background: linear-gradient(
+    115deg,
+    #c4b5fd 0%,
+    #f9a8d4 45%,
+    #7dd3fc 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-iridescent-deep {
+  background: linear-gradient(
+    115deg,
+    #7c3aed 0%,
+    #db2777 50%,
+    #0284c7 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle nocturnal dot-grid backdrop */
+.bg-dot-grid {
+  background-color: #050914;
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.14) 1px,
+    transparent 1px
+  );
+  background-size: 26px 26px;
+}
+
+/* =========================================================
+   TRANSLUCENT GLASSMORPHIC UI CONTAINERS
+   ========================================================= */
+.liquid-glass-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.04) 60%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.liquid-glass-pill {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.06) 60%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    0 10px 30px rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.liquid-glass-pill:hover {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.1) 60%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.72),
+    0 14px 36px rgba(0, 0, 0, 0.38);
+}
+
+.text-shadow-soft {
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+}
+
+/* =========================================================
+   CONTINUOUS 60FPS GPU-COMPOSITED MOTION KEYFRAMES
+   ========================================================= */
+@keyframes scene-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -0.5%, 0) scale(1.05);
+  }
+}
+
+@keyframes ken-burns-left {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.01);
+  }
+  50% {
+    transform: translate3d(-1.3%, -0.7%, 0) scale(1.07);
+  }
+}
+
+@keyframes ken-burns-right {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.01);
+  }
+  50% {
+    transform: translate3d(1.3%, -0.7%, 0) scale(1.07);
+  }
+}
+
+@keyframes card-sway {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes ambient-light-drift {
+  0%, 100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(8%, 6%, 0) scale(1.14);
+    opacity: 0.36;
+  }
+}
+
+@keyframes modal-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.95);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes eq-bounce {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-scene-breathe {
+  animation: scene-breathe 18s ease-in-out infinite;
+}
+
+.animate-ken-burns-left {
+  animation: ken-burns-left 20s ease-in-out infinite;
+}
+
+.animate-ken-burns-right {
+  animation: ken-burns-right 22s ease-in-out infinite;
+}
+
+.animate-card-sway {
+  animation: card-sway 6.5s ease-in-out infinite;
+}
+
+.animate-ambient-drift {
+  animation: ambient-light-drift 15s ease-in-out infinite;
+}
+
+.animate-modal-pop {
+  animation: modal-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bounce 1.1s ease-in-out infinite;
+}
+
+/* Specular sheen sweep for light/glass cards */
+.bento-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 45%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.bento-sheen:hover::before {
+  transform: translateX(120%);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(5, 9, 20, 0.9);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scene-breathe,
+  .animate-ken-burns-left,
+  .animate-ken-burns-right,
+  .animate-card-sway,
+  .animate-ambient-drift,
+  .eq-bar {
+    animation: none !important;
+  }
+}
