@@ -21,10 +21,10 @@ const SECTION_PROFILES: Record<
   { label: string; cutoff: number; volume: number }
 > = {
   video: { label: "Video Sync", cutoff: 9000, volume: 0.72 },
-  pillars: { label: "Open Air", cutoff: 4200, volume: 0.42 },
-  projects: { label: "Calm Studio", cutoff: 3400, volume: 0.38 },
-  gallery: { label: "Twilight Air", cutoff: 2100, volume: 0.36 },
-  closing: { label: "Quiet Breeze", cutoff: 1600, volume: 0.32 },
+  pillars: { label: "Open Air", cutoff: 4200, volume: 0.4 },
+  projects: { label: "Calm Studio", cutoff: 3400, volume: 0.36 },
+  gallery: { label: "Twilight Air", cutoff: 2100, volume: 0.34 },
+  closing: { label: "Quiet Breeze", cutoff: 1600, volume: 0.3 },
 };
 
 export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
@@ -40,9 +40,9 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
   const readyRef = useRef(false);
   const playingRef = useRef(false);
 
-  // Scroll activity detector (starts audio when scrolling, stops smoothly when idle)
+  // Track scroll direction & activity cleanly
   const lastScrollYRef = useRef(0);
-  const lastScrollAtRef = useRef(0);
+  const lastDownAtRef = useRef(0);
   const scrollDirRef = useRef<1 | -1>(1);
 
   useEffect(() => {
@@ -54,10 +54,15 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
     lastScrollYRef.current = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      if (Math.abs(y - lastScrollYRef.current) > 0.5) {
-        scrollDirRef.current = y >= lastScrollYRef.current ? 1 : -1;
+      const dy = y - lastScrollYRef.current;
+      if (Math.abs(dy) > 0.5) {
+        if (dy > 0) {
+          scrollDirRef.current = 1; // scrolling UP -> DOWN (forward)
+          lastDownAtRef.current = performance.now();
+        } else {
+          scrollDirRef.current = -1; // scrolling DOWN -> UP (reverse: silence video audio)
+        }
         lastScrollYRef.current = y;
-        lastScrollAtRef.current = performance.now();
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -78,49 +83,60 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
         const ctx = ctxRef.current;
         const now = ctx.currentTime;
         const st = audioStateRef.current;
-        const isScrolling = performance.now() - lastScrollAtRef.current < 190;
+        const movingDown =
+          scrollDirRef.current === 1 &&
+          performance.now() - lastDownAtRef.current < 260;
         const syncEl = syncAudioRef.current;
         const ambEl = ambAudioRef.current;
 
         if (st.inVideo) {
-          // Inside video: silence background ambient loop, sync video-sync.mp3 strictly to scroll
+          // Inside video: mute separate background loop
           ambGainRef.current.gain.setTargetAtTime(0.0001, now, 0.22);
 
-          if (isScrolling) {
-            // Keep video-sync.mp3 locked to scrubbed video timestamp (works going down OR up!)
+          if (movingDown) {
+            // ONLY play smoothly when scrolling UP -> DOWN
             const dur = Number.isFinite(syncEl.duration) ? syncEl.duration : 10;
-            const targetT = Math.max(0, Math.min(dur - 0.03, st.videoTime));
-            if (Math.abs(syncEl.currentTime - targetT) > 0.14) {
+            const targetT = Math.max(0, Math.min(dur - 0.05, st.videoTime));
+
+            // Only re-seek if drift is noticeable (> 0.55s) so audio never stutters into frames!
+            if (Math.abs(syncEl.currentTime - targetT) > 0.55) {
               try {
                 syncEl.currentTime = targetT;
               } catch {
-                // ignore seek while buffering
+                // ignore transient buffering seek
               }
             }
+
             if (syncEl.paused) {
               syncEl.play().catch(() => {});
             }
             syncGainRef.current.gain.setTargetAtTime(
               SECTION_PROFILES.video.volume,
               now,
-              0.08
+              0.09
             );
+
+            if (lastLabel !== "Video Sync") {
+              lastLabel = "Video Sync";
+              setStatusLabel("Video Sync");
+            }
           } else {
-            // User stopped scrolling -> smoothly stop video sound!
-            syncGainRef.current.gain.setTargetAtTime(0.0001, now, 0.1);
-            if (!syncEl.paused && syncGainRef.current.gain.value < 0.01) {
+            // Stopped OR scrolling DOWN -> UP: smoothly fade out and pause (no reverse glitches)
+            syncGainRef.current.gain.setTargetAtTime(0.0001, now, 0.12);
+            if (!syncEl.paused && syncGainRef.current.gain.value < 0.015) {
               syncEl.pause();
             }
-          }
 
-          const nextLabel = isScrolling ? "Video Sync" : "Paused (Scroll)";
-          if (nextLabel !== lastLabel) {
-            lastLabel = nextLabel;
-            setStatusLabel(nextLabel);
+            const nextLabel =
+              scrollDirRef.current === -1 ? "Muted (Up)" : "Paused";
+            if (nextLabel !== lastLabel) {
+              lastLabel = nextLabel;
+              setStatusLabel(nextLabel);
+            }
           }
         } else {
-          // Below video: mute video-sync track, play peaceful pleasant separate nature ambience
-          syncGainRef.current.gain.setTargetAtTime(0.0001, now, 0.18);
+          // Below video: mute video-sync track, play peaceful separate nature loop
+          syncGainRef.current.gain.setTargetAtTime(0.0001, now, 0.16);
           if (!syncEl.paused) syncEl.pause();
 
           const prof = SECTION_PROFILES[st.section] || SECTION_PROFILES.pillars;
@@ -161,7 +177,6 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
 
     const ctx = new AudioCtx();
 
-    // 1. Exact 1:1 Video-Synced Audio Track
     const syncEl = new Audio("/music/video-sync.mp3");
     syncEl.preload = "auto";
     syncEl.crossOrigin = "anonymous";
@@ -171,7 +186,6 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
     syncSrc.connect(syncGain);
     syncGain.connect(ctx.destination);
 
-    // 2. Peaceful Separate Nature Loop for Below-Video Sections
     const ambEl = new Audio("/music/ambient.mp3");
     ambEl.loop = true;
     ambEl.preload = "auto";
@@ -215,17 +229,18 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
 
     try {
       if (ctx.state === "suspended") await ctx.resume();
-      // Unlock both elements inside the user gesture
       const st = audioStateRef.current;
       if (!st.inVideo) {
         await ambAudioRef.current?.play();
       } else {
-        // Brief mute unlock for video-sync element
-        syncAudioRef.current?.play().then(() => {
-          if (performance.now() - lastScrollAtRef.current >= 190) {
-            syncAudioRef.current?.pause();
-          }
-        }).catch(() => {});
+        syncAudioRef.current
+          ?.play()
+          .then(() => {
+            if (performance.now() - lastDownAtRef.current >= 260) {
+              syncAudioRef.current?.pause();
+            }
+          })
+          .catch(() => {});
       }
       setPlaying(true);
     } catch {
@@ -233,11 +248,14 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
     }
   };
 
+  const isAudible =
+    playing && statusLabel !== "Paused" && statusLabel !== "Muted (Up)";
+
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={playing ? "Mute sound" : "Enable scroll-synced sound"}
+      aria-label={playing ? "Mute sound" : "Enable sound"}
       className="liquid-glass-pill fixed bottom-4 right-4 z-[90] flex items-center gap-2.5 rounded-full px-3.5 py-2 text-white/95 sm:bottom-6 sm:right-6 sm:px-4 sm:py-2.5"
     >
       <span className="flex h-3 items-end gap-[2.5px]" aria-hidden="true">
@@ -245,9 +263,7 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
           <span
             key={i}
             className={`w-[2px] rounded-full bg-white transition-all duration-300 ${
-              playing && statusLabel !== "Paused (Scroll)"
-                ? "eq-bar h-full opacity-95"
-                : "h-1.5 opacity-45"
+              isAudible ? "eq-bar h-full opacity-95" : "h-1.5 opacity-45"
             }`}
             style={{ animationDelay: `${delay}s` }}
           />
