@@ -10,8 +10,9 @@ export function Carousel3D() {
   const [flippingIdx, setFlippingIdx] = useState<number | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const dragStartX = useRef<number | null>(null);
+  const lastDragStepX = useRef<number>(0);
   const flipTimerRef = useRef<number | null>(null);
-  const wheelLockRef = useRef<number>(0);
+  const wheelAccumRef = useRef<number>(0);
   const total = CAROUSEL_STAGES.length;
 
   useEffect(() => {
@@ -48,16 +49,11 @@ export function Carousel3D() {
 
   const handlePointerDown = (e: React.PointerEvent) => {
     dragStartX.current = e.clientX;
+    lastDragStepX.current = e.clientX;
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (dragStartX.current === null) return;
-    const dx = e.clientX - dragStartX.current;
+  const handlePointerUp = () => {
     dragStartX.current = null;
-    if (Math.abs(dx) > 44) {
-      if (dx < 0) next();
-      else prev();
-    }
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -65,17 +61,35 @@ export function Carousel3D() {
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     setTilt({ x: nx, y: ny });
+
+    // Live multi-card scrubbing while dragging horizontally
+    if (dragStartX.current !== null) {
+      const dx = e.clientX - lastDragStepX.current;
+      const stepPx = 95;
+      if (Math.abs(dx) >= stepPx) {
+        const steps = Math.trunc(dx / stepPx);
+        lastDragStepX.current += steps * stepPx;
+        setActive((i) => (i - steps + total * 10) % total);
+      }
+    }
   };
 
-  const handlePointerLeave = () => setTilt({ x: 0, y: 0 });
+  const handlePointerLeave = () => {
+    dragStartX.current = null;
+    setTilt({ x: 0, y: 0 });
+  };
 
+  // Fast, fluid multi-card horizontal wheel/trackpad scrolling
   const handleWheel = (e: React.WheelEvent) => {
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 18) {
-      const now = Date.now();
-      if (now - wheelLockRef.current < 380) return;
-      wheelLockRef.current = now;
-      if (e.deltaX > 0) next();
-      else prev();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+      const delta = Math.abs(e.deltaX) > 0 ? e.deltaX : e.deltaY;
+      wheelAccumRef.current += delta;
+      const threshold = 52;
+      if (Math.abs(wheelAccumRef.current) >= threshold) {
+        const steps = Math.trunc(wheelAccumRef.current / threshold);
+        wheelAccumRef.current -= steps * threshold;
+        setActive((i) => (i + steps + total * 10) % total);
+      }
     }
   };
 
@@ -162,7 +176,7 @@ export function Carousel3D() {
                   ? `Open ${stage.title} details`
                   : `Focus ${stage.title}`
               }
-              className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] p-2 text-left transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+              className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] p-2 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
               style={{
                 width: "clamp(205px, 18vw, 250px)",
                 transform: `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
