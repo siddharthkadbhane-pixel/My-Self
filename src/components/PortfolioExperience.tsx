@@ -40,16 +40,23 @@ export function PortfolioExperience({ videoMap = {} }: PortfolioExperienceProps)
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
+    // Always start at the very top of the hero/video on page refresh
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    window.scrollTo(0, 0);
+
     const lenis = new Lenis({
-      duration: prefersReduced ? 0.3 : 0.72,
+      duration: prefersReduced ? 0.35 : 0.95,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !prefersReduced,
-      wheelMultiplier: 1.6,
-      touchMultiplier: 1.6,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.0,
       syncTouch: false,
     });
 
     lenisRef.current = lenis;
+    lenis.scrollTo(0, { immediate: true });
     lenis.on("scroll", ScrollTrigger.update);
 
     // Pause/resume Lenis cleanly whenever a modal opens or closes

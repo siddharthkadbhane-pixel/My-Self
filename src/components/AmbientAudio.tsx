@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 export interface SyncAudioState {
   inVideo: boolean;
@@ -13,37 +12,89 @@ interface AmbientAudioProps {
   audioStateRef: React.MutableRefObject<SyncAudioState>;
 }
 
+// Gentle calm soundscape warmth profiles for sections below the video
+const SECTION_EQ: Record<
+  Exclude<SyncAudioState["section"], "video">,
+  { cutoff: number; volume: number }
+> = {
+  pillars: { cutoff: 2600, volume: 0.16 },
+  projects: { cutoff: 2200, volume: 0.14 },
+  gallery: { cutoff: 1650, volume: 0.15 },
+  closing: { cutoff: 1350, volume: 0.13 },
+};
+
 /**
- * Zipper-free, flicker-free forward-only video sound:
- * - Only ramps gain when target state actually CHANGES (never spams setTargetAtTime every 16ms).
- * - Cleanly fades out BEFORE video exit shrink transition (and >= 0.35s before EOF).
- * - Silences on reverse scroll (down -> up), pause, or outside the video.
+ * Headless (no corner capsule!) default-ON audio controller:
+ * - Unlocks cleanly on first user interaction (browser autoplay policy).
+ * - Inside video (scrolling UP -> DOWN): plays video-sync.mp3 smoothly in sync.
+ * - Stopped / reverse / EOF: fades video audio cleanly to silence.
+ * - Below video (Pillars, Projects, Gallery, Closing): fades in a gentle, low-volume
+ *   nature atmosphere (ambient.mp3) tailored to each section's mood.
  */
 export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
-  const [playing, setPlaying] = useState(false);
-  const [statusLabel, setStatusLabel] = useState("Sound Off");
-
   const ctxRef = useRef<AudioContext | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const gainRef = useRef<GainNode | null>(null);
-  const readyRef = useRef(false);
-  const playingRef = useRef(false);
-  const audibleStateRef = useRef(false);
+  const syncElRef = useRef<HTMLAudioElement | null>(null);
+  const syncGainRef = useRef<GainNode | null>(null);
+  const ambElRef = useRef<HTMLAudioElement | null>(null);
+  const ambFilterRef = useRef<BiquadFilterNode | null>(null);
+  const ambGainRef = useRef<GainNode | null>(null);
 
+  const unlockedRef = useRef(false);
+  const syncAudibleRef = useRef(false);
+  const ambSectionRef = useRef<string>("none");
   const lastScrollYRef = useRef(0);
   const lastDownAtRef = useRef(0);
   const scrollDirRef = useRef<1 | -1>(1);
 
   useEffect(() => {
-    playingRef.current = playing;
-    if (!playing) {
-      audibleStateRef.current = false;
-      setStatusLabel("Sound Off");
-    }
-  }, [playing]);
-
-  useEffect(() => {
     lastScrollYRef.current = window.scrollY;
+
+    const unlock = async () => {
+      if (unlockedRef.current) return;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      const syncEl = new Audio("/music/video-sync.mp3");
+      syncEl.preload = "auto";
+      syncEl.crossOrigin = "anonymous";
+      const syncSrc = ctx.createMediaElementSource(syncEl);
+      const syncGain = ctx.createGain();
+      syncGain.gain.value = 0.0001;
+      syncSrc.connect(syncGain);
+      syncGain.connect(ctx.destination);
+
+      const ambEl = new Audio("/music/ambient.mp3");
+      ambEl.loop = true;
+      ambEl.preload = "auto";
+      ambEl.crossOrigin = "anonymous";
+      const ambSrc = ctx.createMediaElementSource(ambEl);
+      const ambFilter = ctx.createBiquadFilter();
+      ambFilter.type = "lowpass";
+      ambFilter.frequency.value = 2200;
+      ambFilter.Q.value = 0.4;
+      const ambGain = ctx.createGain();
+      ambGain.gain.value = 0.0001;
+      ambSrc.connect(ambFilter);
+      ambFilter.connect(ambGain);
+      ambGain.connect(ctx.destination);
+
+      ctxRef.current = ctx;
+      syncElRef.current = syncEl;
+      syncGainRef.current = syncGain;
+      ambElRef.current = ambEl;
+      ambFilterRef.current = ambFilter;
+      ambGainRef.current = ambGain;
+      unlockedRef.current = true;
+
+      if (ctx.state === "suspended") {
+        await ctx.resume().catch(() => {});
+      }
+    };
+
     const onScroll = () => {
       const y = window.scrollY;
       const dy = y - lastScrollYRef.current;
@@ -57,174 +108,121 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
         lastScrollYRef.current = y;
       }
     };
+
+    const events = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
+    events.forEach((ev) =>
+      window.addEventListener(ev, unlock, { passive: true, once: true })
+    );
     window.addEventListener("scroll", onScroll, { passive: true });
 
     let rafId = 0;
-    let lastLabel = "";
     let lastSeekAt = 0;
 
     const loop = () => {
       if (
-        playingRef.current &&
+        unlockedRef.current &&
         ctxRef.current &&
-        audioRef.current &&
-        gainRef.current
+        syncElRef.current &&
+        syncGainRef.current &&
+        ambElRef.current &&
+        ambFilterRef.current &&
+        ambGainRef.current
       ) {
         const ctx = ctxRef.current;
-        const now = ctx.currentTime;
-        const st = audioStateRef.current;
-        const el = audioRef.current;
-        const dur = Number.isFinite(el.duration) ? el.duration : 9.9;
-        const nearEnd = st.videoTime >= dur - 0.35;
+        if (ctx.state === "running") {
+          const now = ctx.currentTime;
+          const st = audioStateRef.current;
+          const syncEl = syncElRef.current;
+          const ambEl = ambElRef.current;
+          const dur = Number.isFinite(syncEl.duration) ? syncEl.duration : 9.9;
+          const nearEnd = st.videoTime >= dur - 0.35;
+          const movingDown =
+            scrollDirRef.current === 1 &&
+            performance.now() - lastDownAtRef.current < 340;
 
-        const movingDown =
-          scrollDirRef.current === 1 &&
-          performance.now() - lastDownAtRef.current < 340;
+          const shouldPlaySync = st.inVideo && movingDown && !nearEnd;
 
-        const shouldBeAudible = st.inVideo && movingDown && !nearEnd;
+          // Video sync channel (state-change-only linear ramp = zero zipper noise)
+          if (shouldPlaySync !== syncAudibleRef.current) {
+            syncAudibleRef.current = shouldPlaySync;
+            const g = syncGainRef.current.gain;
+            g.cancelScheduledValues(now);
+            g.setValueAtTime(g.value, now);
 
-        // Only schedule Web Audio gain ramp when state ACTUALLY transitions (zero zipper noise!)
-        if (shouldBeAudible !== audibleStateRef.current) {
-          audibleStateRef.current = shouldBeAudible;
-          const g = gainRef.current.gain;
-          g.cancelScheduledValues(now);
-          g.setValueAtTime(g.value, now);
-
-          if (shouldBeAudible) {
-            const targetT = Math.max(0, Math.min(dur - 0.4, st.videoTime));
-            if (Math.abs(el.currentTime - targetT) > 0.7 && performance.now() - lastSeekAt > 600) {
-              try {
-                el.currentTime = targetT;
-                lastSeekAt = performance.now();
-              } catch {
-                // ignore buffering seek
+            if (shouldPlaySync) {
+              const targetT = Math.max(0, Math.min(dur - 0.4, st.videoTime));
+              if (
+                Math.abs(syncEl.currentTime - targetT) > 0.7 &&
+                performance.now() - lastSeekAt > 600
+              ) {
+                try {
+                  syncEl.currentTime = targetT;
+                  lastSeekAt = performance.now();
+                } catch {
+                  // ignore buffering seek
+                }
               }
+              if (syncEl.paused) syncEl.play().catch(() => {});
+              g.linearRampToValueAtTime(0.62, now + 0.14);
+            } else {
+              g.linearRampToValueAtTime(0.0001, now + 0.22);
             }
-            if (el.paused) el.play().catch(() => {});
-            g.linearRampToValueAtTime(0.7, now + 0.14);
-          } else {
-            g.linearRampToValueAtTime(0.0001, now + 0.22);
+          }
+
+          if (
+            !shouldPlaySync &&
+            !syncEl.paused &&
+            syncGainRef.current.gain.value <= 0.002 &&
+            performance.now() - lastDownAtRef.current > 900
+          ) {
+            syncEl.pause();
+          }
+
+          // Below-video calm nature channel (gentle, distinct warmth per section)
+          const targetAmbKey = st.inVideo ? "none" : st.section;
+          if (targetAmbKey !== ambSectionRef.current) {
+            ambSectionRef.current = targetAmbKey;
+            const ag = ambGainRef.current.gain;
+            ag.cancelScheduledValues(now);
+            ag.setValueAtTime(ag.value, now);
+
+            if (targetAmbKey === "none") {
+              ag.linearRampToValueAtTime(0.0001, now + 0.45);
+            } else {
+              const prof =
+                SECTION_EQ[targetAmbKey as Exclude<SyncAudioState["section"], "video">];
+              const af = ambFilterRef.current.frequency;
+              af.cancelScheduledValues(now);
+              af.setValueAtTime(af.value, now);
+              af.linearRampToValueAtTime(prof.cutoff, now + 0.9);
+              if (ambEl.paused) ambEl.play().catch(() => {});
+              ag.linearRampToValueAtTime(prof.volume, now + 0.8);
+            }
+          }
+
+          if (
+            targetAmbKey === "none" &&
+            !ambEl.paused &&
+            ambGainRef.current.gain.value <= 0.002
+          ) {
+            ambEl.pause();
           }
         }
-
-        // Safely pause only after silence completes & outside active playback
-        if (
-          !shouldBeAudible &&
-          !el.paused &&
-          gainRef.current.gain.value <= 0.002 &&
-          performance.now() - lastDownAtRef.current > 900
-        ) {
-          el.pause();
-        }
-
-        const nextLabel = shouldBeAudible
-          ? "Video Sync"
-          : !st.inVideo || nearEnd
-            ? "Quiet"
-            : scrollDirRef.current === -1
-              ? "Muted (Up)"
-              : "Paused";
-
-        if (nextLabel !== lastLabel) {
-          lastLabel = nextLabel;
-          setStatusLabel(nextLabel);
-        }
       }
-
       rafId = requestAnimationFrame(loop);
     };
 
     rafId = requestAnimationFrame(loop);
 
     return () => {
+      events.forEach((ev) => window.removeEventListener(ev, unlock));
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(rafId);
-      audioRef.current?.pause();
+      syncElRef.current?.pause();
+      ambElRef.current?.pause();
       if (ctxRef.current) ctxRef.current.close().catch(() => {});
     };
   }, [audioStateRef]);
 
-  const ensureGraph = () => {
-    if (readyRef.current) return;
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    const el = new Audio("/music/video-sync.mp3");
-    el.preload = "auto";
-    el.crossOrigin = "anonymous";
-
-    const src = ctx.createMediaElementSource(el);
-    const gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    src.connect(gain);
-    gain.connect(ctx.destination);
-
-    ctxRef.current = ctx;
-    audioRef.current = el;
-    gainRef.current = gain;
-    readyRef.current = true;
-  };
-
-  const toggle = async () => {
-    ensureGraph();
-    const ctx = ctxRef.current;
-    const el = audioRef.current;
-    const gain = gainRef.current;
-    if (!ctx || !el || !gain) return;
-
-    if (playing) {
-      audibleStateRef.current = false;
-      const now = ctx.currentTime;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setValueAtTime(gain.gain.value, now);
-      gain.gain.linearRampToValueAtTime(0.0001, now + 0.14);
-      window.setTimeout(() => el.pause(), 200);
-      setPlaying(false);
-      return;
-    }
-
-    try {
-      if (ctx.state === "suspended") await ctx.resume();
-      setPlaying(true);
-    } catch {
-      setPlaying(false);
-    }
-  };
-
-  const isAudible = playing && statusLabel === "Video Sync";
-
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={playing ? "Mute video sound" : "Enable video sound"}
-      className="fixed bottom-4 right-4 z-[90] flex items-center gap-2.5 rounded-full border border-white/25 bg-[#071120]/70 px-3.5 py-2 text-white/95 shadow-[0_8px_28px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:bg-[#071120]/85 sm:bottom-6 sm:right-6 sm:px-4 sm:py-2.5"
-    >
-      <span className="flex h-3 items-end gap-[2.5px]" aria-hidden="true">
-        {[0, 0.22, 0.44, 0.14].map((delay, i) => (
-          <span
-            key={i}
-            className={`w-[2px] rounded-full bg-white transition-all duration-300 ${
-              isAudible ? "eq-bar h-full opacity-95" : "h-1.5 opacity-45"
-            }`}
-            style={{ animationDelay: `${delay}s` }}
-          />
-        ))}
-      </span>
-
-      <span className="font-mono-label text-[10px] font-medium uppercase tracking-[0.14em] text-shadow-soft sm:text-[11px]">
-        {statusLabel}
-      </span>
-
-      {playing ? (
-        <Volume2 className="h-3.5 w-3.5 opacity-90" />
-      ) : (
-        <VolumeX className="h-3.5 w-3.5 opacity-70" />
-      )}
-    </button>
-  );
+  return null;
 }

@@ -204,10 +204,6 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
               />
             </div>
           </div>
-
-          <span className="mt-5 text-[11px] tracking-wide text-white/50">
-            Drag to rotate
-          </span>
         </div>
       </div>
     </section>
