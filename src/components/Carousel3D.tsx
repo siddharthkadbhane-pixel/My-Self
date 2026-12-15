@@ -202,19 +202,21 @@ export function Carousel3D() {
                     ? `Flip ${stage.title} to read description`
                     : `Focus ${stage.title}`
               }
-              className={`absolute left-1/2 top-1/2 cursor-pointer transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-                isFlipped ? "z-50" : ""
-              }`}
+              className={`${
+                isFlipped ? "fixed" : "absolute"
+              } left-1/2 top-1/2 cursor-pointer transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform`}
               style={{
                 width: isFlipped
                   ? "min(92vw, 760px)"
                   : "clamp(205px, 18vw, 250px)",
                 height: isFlipped ? "min(76vh, 460px)" : "auto",
                 aspectRatio: isFlipped ? undefined : "3 / 4",
-                transform: `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
+                transform: isFlipped
+                  ? "translate3d(-50%, -50%, 0) rotateY(180deg) scale(1)"
+                  : `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
                 transformStyle: "preserve-3d",
                 opacity,
-                zIndex: isFlipped ? 60 : 20 - abs * 4,
+                zIndex: isFlipped ? 110 : 20 - abs * 4,
                 filter: blur ? `blur(${blur}px)` : "none",
               }}
             >
