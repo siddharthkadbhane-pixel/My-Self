@@ -73,7 +73,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
     <section
       id="closing"
       ref={sectionRef}
-      className="bg-dot-grid relative flex min-h-screen w-full items-center overflow-hidden py-24"
+      className="bg-dot-grid relative flex min-h-[100svh] w-full items-center overflow-hidden pb-20 pt-24 sm:py-24"
     >
       {/* Subtle ambient iridescent glow */}
       <div
@@ -84,10 +84,10 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
       {/* Drifting sakura petals */}
       <ParticleCanvas variant="sakura" count={32} className="z-10 opacity-85" />
 
-      {/* Two-column Tidalia final layout */}
-      <div className="relative z-20 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-6 sm:px-10 md:grid-cols-12 lg:gap-16 lg:px-14">
+      {/* Two-column layout on laptop/desktop (lg+), spacious centered stack on mobile & tablet */}
+      <div className="relative z-20 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-16 lg:px-14">
         {/* Left Column: Serif + Gradient Finale Headline & CTAs */}
-        <div className="text-center md:col-span-7 md:text-left">
+        <div className="text-center lg:col-span-7 lg:text-left">
           <div className="closing-reveal mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.06] px-4 py-1.5 backdrop-blur-xl">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-pink-300" />
             <span className="text-[11px] font-medium tracking-wide text-white/90">
@@ -105,12 +105,12 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
             </span>
           </h2>
 
-          <p className="closing-reveal mx-auto mt-5 max-w-lg text-[15px] leading-relaxed text-white/75 md:mx-0 sm:text-[16px]">
+          <p className="closing-reveal mx-auto mt-5 max-w-lg text-[15px] leading-relaxed text-white/75 sm:text-[16px] lg:mx-0">
             {CLOSING_STAGE.shortDescription} {CLOSING_STAGE.fullStory}
           </p>
 
           {/* Dual Primary CTAs */}
-          <div className="closing-reveal mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+          <div className="closing-reveal mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <a
               href="mailto:hello@siddharth.dev"
               data-cursor="Open"
@@ -133,7 +133,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
           </div>
 
           {/* Secondary social pills */}
-          <div className="closing-reveal mt-5 flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
+          <div className="closing-reveal mt-5 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
             <a
               href="https://github.com/siddharthkadbhane-pixel"
               target="_blank"
@@ -168,9 +168,9 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
           </p>
         </div>
 
-        {/* Right Column: Interactive Drag-to-Rotate 3D Stage 09 Canvas */}
+        {/* Right Column: Interactive Stage 09 Card */}
         <div
-          className="closing-reveal flex flex-col items-center md:col-span-5"
+          className="closing-reveal flex flex-col items-center lg:col-span-5"
           style={{ perspective: "1200px" }}
         >
           <div
@@ -179,7 +179,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
             onPointerUp={handleDragEnd}
             onPointerCancel={handleDragEnd}
             data-cursor="Drag"
-            className="animate-card-sway relative cursor-grab overflow-hidden rounded-[2rem] border border-white/30 bg-white/[0.06] p-2.5 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.75),0_0_50px_rgba(196,181,253,0.16)] backdrop-blur-2xl active:cursor-grabbing"
+            className="animate-card-sway relative w-full max-w-[320px] cursor-grab overflow-hidden rounded-[2rem] border border-white/30 bg-white/[0.06] p-2.5 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.75),0_0_50px_rgba(196,181,253,0.16)] backdrop-blur-2xl active:cursor-grabbing sm:max-w-[340px]"
             style={{
               transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)`,
               transition: draggingRef.current
@@ -188,7 +188,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
               transformStyle: "preserve-3d",
             }}
           >
-            <div className="relative aspect-[3/4] w-[min(78vw,340px)] overflow-hidden rounded-[1.5rem]">
+            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[1.5rem]">
               <SmartSceneMedia
                 imageSrc={CLOSING_STAGE.image}
                 videoSrc={videoSrc}
