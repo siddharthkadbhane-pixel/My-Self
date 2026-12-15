@@ -81,8 +81,8 @@ export function Carousel3D() {
         className="pointer-events-none absolute left-1/2 top-1/2 h-[55vh] w-[55vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-tr from-violet-500/20 via-pink-400/15 to-sky-400/20 blur-[110px]"
       />
 
-      {/* Header cleanly in top safe zone */}
-      <div className="relative z-20 mx-auto max-w-4xl px-6 pb-8 pt-16 text-center sm:pt-20">
+      {/* Header cleanly well below fixed navbar with generous breathing room */}
+      <div className="relative z-20 mx-auto max-w-4xl px-6 pb-6 pt-28 text-center sm:pt-32 md:pt-36">
         <div className="liquid-glass-pill mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
           <span className="text-[11px] font-medium tracking-wide text-white/90">

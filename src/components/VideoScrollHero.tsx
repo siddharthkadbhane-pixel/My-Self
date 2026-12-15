@@ -244,13 +244,13 @@ export function VideoScrollHero({
 
     for (let c = 0; c < CONCURRENCY; c++) loadNext();
 
-    // Fixed-max-speed 60fps canvas loop (smooth glide even on fast wheel spins!)
+    // Smooth responsive 60fps canvas loop (snappy yet silky glide)
     let rafId = 0;
-    const MAX_STEP_PER_TICK = 0.85;
+    const MAX_STEP_PER_TICK = 2.2;
     const tick = () => {
       const diff = targetFrameRef.current - displayFrameRef.current;
       if (Math.abs(diff) > 0.02) {
-        const rawStep = diff * 0.14;
+        const rawStep = diff * 0.2;
         const clampedStep = Math.max(
           -MAX_STEP_PER_TICK,
           Math.min(MAX_STEP_PER_TICK, rawStep)
@@ -279,7 +279,7 @@ export function VideoScrollHero({
       ScrollTrigger.create({
         trigger: section,
         start: "top top",
-        end: "+=480%",
+        end: "+=340%",
         pin: true,
         scrub: true,
         anticipatePin: 1,

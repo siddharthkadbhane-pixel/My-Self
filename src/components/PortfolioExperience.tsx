@@ -41,11 +41,11 @@ export function PortfolioExperience({ videoMap = {} }: PortfolioExperienceProps)
     ).matches;
 
     const lenis = new Lenis({
-      duration: prefersReduced ? 0.4 : 1.35,
+      duration: prefersReduced ? 0.35 : 0.9,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !prefersReduced,
-      wheelMultiplier: 0.72,
-      touchMultiplier: 0.9,
+      wheelMultiplier: 1.25,
+      touchMultiplier: 1.35,
       syncTouch: false,
     });
 
