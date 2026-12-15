@@ -4,11 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 export interface SyncAudioState {
-  /** True while user is inside the pinned scroll-scrubbed video stage */
   inVideo: boolean;
-  /** Exact current time (seconds) of the scrubbed video */
   videoTime: number;
-  /** Which section below the video is active */
   section: "video" | "pillars" | "projects" | "gallery" | "closing";
 }
 
@@ -17,18 +14,18 @@ interface AmbientAudioProps {
 }
 
 /**
- * Clean Video-Only Forward Sync Audio:
- * - Inside the video while scrolling UP -> DOWN: plays the original video audio smoothly in sync.
- * - When scrolling stops, scrolls UP (reverse), OR leaves the video section: fades to silence cleanly.
- *   No mismatched looped video audio playing awkwardly under other sections!
+ * Click-free, lag-free forward-only video sound:
+ * - Plays ONLY when inside the video and scrolling UP -> DOWN.
+ * - Uses smooth Web Audio gain envelope instead of constant play()/pause() thrashing.
+ * - Cleanly silences when stopped, scrolling UP, or outside the video section.
  */
 export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
   const [playing, setPlaying] = useState(false);
   const [statusLabel, setStatusLabel] = useState("Sound Off");
 
   const ctxRef = useRef<AudioContext | null>(null);
-  const syncAudioRef = useRef<HTMLAudioElement | null>(null);
-  const syncGainRef = useRef<GainNode | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const gainRef = useRef<GainNode | null>(null);
   const readyRef = useRef(false);
   const playingRef = useRef(false);
 
@@ -46,7 +43,7 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
     const onScroll = () => {
       const y = window.scrollY;
       const dy = y - lastScrollYRef.current;
-      if (Math.abs(dy) > 0.5) {
+      if (Math.abs(dy) > 0.8) {
         if (dy > 0) {
           scrollDirRef.current = 1;
           lastDownAtRef.current = performance.now();
@@ -65,44 +62,44 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
       if (
         playingRef.current &&
         ctxRef.current &&
-        syncAudioRef.current &&
-        syncGainRef.current
+        audioRef.current &&
+        gainRef.current
       ) {
         const ctx = ctxRef.current;
         const now = ctx.currentTime;
         const st = audioStateRef.current;
-        const syncEl = syncAudioRef.current;
+        const el = audioRef.current;
         const movingDown =
           scrollDirRef.current === 1 &&
-          performance.now() - lastDownAtRef.current < 240;
+          performance.now() - lastDownAtRef.current < 320;
 
         if (st.inVideo && movingDown) {
-          const dur = Number.isFinite(syncEl.duration) ? syncEl.duration : 10;
+          const dur = Number.isFinite(el.duration) ? el.duration : 10;
           const targetT = Math.max(0, Math.min(dur - 0.05, st.videoTime));
 
-          // Smooth continuous playback — only resync if drift exceeds 0.6s
-          if (Math.abs(syncEl.currentTime - targetT) > 0.6) {
+          // Wide drift threshold (> 1.1s) avoids jarring seeks while keeping audio tightly aligned
+          if (Math.abs(el.currentTime - targetT) > 1.1) {
             try {
-              syncEl.currentTime = targetT;
+              el.currentTime = targetT;
             } catch {
               // ignore transient buffering seek
             }
           }
 
-          if (syncEl.paused) {
-            syncEl.play().catch(() => {});
+          if (el.paused) {
+            el.play().catch(() => {});
           }
-          syncGainRef.current.gain.setTargetAtTime(0.75, now, 0.08);
+          gainRef.current.gain.setTargetAtTime(0.75, now, 0.12);
 
           if (lastLabel !== "Video Sync") {
             lastLabel = "Video Sync";
             setStatusLabel("Video Sync");
           }
         } else {
-          // Stopped, scrolling UP, OR outside the video -> silence cleanly!
-          syncGainRef.current.gain.setTargetAtTime(0.0001, now, 0.1);
-          if (!syncEl.paused && syncGainRef.current.gain.value < 0.015) {
-            syncEl.pause();
+          // Fade gain smoothly to silence — only pause once fully silent (> 1s idle) to eliminate clicks!
+          gainRef.current.gain.setTargetAtTime(0.0001, now, 0.14);
+          if (!el.paused && performance.now() - lastDownAtRef.current > 1400) {
+            el.pause();
           }
 
           const nextLabel = !st.inVideo
@@ -125,7 +122,7 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
     return () => {
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(rafId);
-      syncAudioRef.current?.pause();
+      audioRef.current?.pause();
       if (ctxRef.current) ctxRef.current.close().catch(() => {});
     };
   }, [audioStateRef]);
@@ -139,50 +136,38 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
     if (!AudioCtx) return;
 
     const ctx = new AudioCtx();
-    const syncEl = new Audio("/music/video-sync.mp3");
-    syncEl.preload = "auto";
-    syncEl.crossOrigin = "anonymous";
+    const el = new Audio("/music/video-sync.mp3");
+    el.preload = "auto";
+    el.crossOrigin = "anonymous";
 
-    const syncSrc = ctx.createMediaElementSource(syncEl);
-    const syncGain = ctx.createGain();
-    syncGain.gain.value = 0.0001;
-    syncSrc.connect(syncGain);
-    syncGain.connect(ctx.destination);
+    const src = ctx.createMediaElementSource(el);
+    const gain = ctx.createGain();
+    gain.gain.value = 0.0001;
+    src.connect(gain);
+    gain.connect(ctx.destination);
 
     ctxRef.current = ctx;
-    syncAudioRef.current = syncEl;
-    syncGainRef.current = syncGain;
+    audioRef.current = el;
+    gainRef.current = gain;
     readyRef.current = true;
   };
 
   const toggle = async () => {
     ensureGraph();
     const ctx = ctxRef.current;
-    if (!ctx) return;
+    const el = audioRef.current;
+    if (!ctx || !el) return;
 
     if (playing) {
-      const now = ctx.currentTime;
-      syncGainRef.current?.gain.setTargetAtTime(0.0001, now, 0.1);
-      window.setTimeout(() => {
-        syncAudioRef.current?.pause();
-      }, 220);
+      gainRef.current?.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.1);
+      window.setTimeout(() => el.pause(), 220);
       setPlaying(false);
       return;
     }
 
     try {
       if (ctx.state === "suspended") await ctx.resume();
-      syncAudioRef.current
-        ?.play()
-        .then(() => {
-          if (
-            !audioStateRef.current.inVideo ||
-            performance.now() - lastDownAtRef.current >= 240
-          ) {
-            syncAudioRef.current?.pause();
-          }
-        })
-        .catch(() => {});
+      el.play().catch(() => {});
       setPlaying(true);
     } catch {
       setPlaying(false);
