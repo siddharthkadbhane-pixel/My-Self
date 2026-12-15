@@ -78,8 +78,8 @@ export function ProjectsSection() {
           </div>
 
           <p className="max-w-sm text-sm leading-relaxed text-slate-600">
-            Click any project to read its full capabilities, architecture, and
-            features. Live links can be added anytime.
+            Click any project to explore its capabilities and architecture, or
+            use the arrow to launch it directly.
           </p>
         </div>
 
@@ -111,7 +111,7 @@ export function ProjectsSection() {
                     className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent"
                   />
                   <span className="absolute right-3 top-3 rounded-full border border-white/40 bg-black/35 px-3 py-1 text-[10px] font-medium text-white backdrop-blur-md">
-                    {hasLive ? "Live" : project.status}
+                    {project.status}
                   </span>
                 </div>
 
@@ -140,9 +140,16 @@ export function ProjectsSection() {
                       ))}
                     </div>
 
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-900/12 bg-slate-900 text-white transition-transform duration-300 group-hover:scale-105">
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Open ${project.name}`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-900/12 bg-slate-900 text-white transition-transform duration-300 hover:scale-110"
+                    >
                       <ArrowUpRight className="h-4 w-4" />
-                    </span>
+                    </a>
                   </div>
                 </div>
               </article>

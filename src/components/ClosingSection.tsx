@@ -135,7 +135,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
           {/* Secondary social pills */}
           <div className="closing-reveal mt-5 flex flex-wrap items-center gap-2.5">
             <a
-              href="https://github.com"
+              href="https://github.com/siddharthkadbhane-pixel"
               target="_blank"
               rel="noreferrer"
               data-cursor="Open"
