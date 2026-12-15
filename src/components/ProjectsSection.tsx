@@ -1,15 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowUpRight } from "lucide-react";
-import { PROJECTS } from "@/data/projects";
+import { ArrowUpRight, CheckCircle2, X } from "lucide-react";
+import { PROJECTS, ProjectItem } from "@/data/projects";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function ProjectsSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const [selected, setSelected] = useState<ProjectItem | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -42,18 +51,16 @@ export function ProjectsSection() {
       ref={sectionRef}
       className="relative w-full overflow-hidden bg-[#f4f6fb] pb-28 pt-8 text-[#0c1222] sm:pb-36 sm:pt-12"
     >
-      {/* Subtle pastel washes continuing seamlessly from SummitShowcase */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute right-[-10%] top-12 h-[44vh] w-[44vw] rounded-full bg-pink-200/35 blur-[110px]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-[-10%] bottom-10 h-[44vh] w-[44vw] rounded-full bg-violet-200/40 blur-[110px]"
+        className="pointer-events-none absolute bottom-10 left-[-10%] h-[44vh] w-[44vw] rounded-full bg-violet-200/40 blur-[110px]"
       />
 
       <div className="relative z-10 mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
-        {/* Clean editorial heading */}
         <div className="project-reveal mb-12 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <span className="inline-flex items-center rounded-full border border-slate-900/10 bg-white/80 px-4 py-1.5 text-[11px] font-medium tracking-wide text-slate-600 shadow-sm backdrop-blur-md">
@@ -71,21 +78,28 @@ export function ProjectsSection() {
           </div>
 
           <p className="max-w-sm text-sm leading-relaxed text-slate-600">
-            A few personal ideas turned into real web products. Live links will
-            be updated here soon.
+            Click any project to read its full capabilities, architecture, and
+            features. Live links can be added anytime.
           </p>
         </div>
 
-        {/* 3-card asymmetric-feeling widescreen project showcase */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {PROJECTS.map((project) => {
             const hasLive = project.liveUrl !== "#";
             return (
               <article
                 key={project.id}
-                className="project-reveal bento-sheen group relative flex flex-col overflow-hidden rounded-[1.85rem] border border-white bg-white/85 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.13)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_64px_-20px_rgba(99,102,241,0.22)]"
+                onClick={() => setSelected(project)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelected(project);
+                  }
+                }}
+                className="project-reveal bento-sheen group relative flex cursor-pointer flex-col overflow-hidden rounded-[1.85rem] border border-white bg-white/85 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.13)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_64px_-20px_rgba(99,102,241,0.22)]"
               >
-                {/* Crisp 16:9 Nano Banana artwork */}
                 <div className="relative aspect-[16/10] w-full overflow-hidden">
                   <img
                     src={project.image}
@@ -96,22 +110,21 @@ export function ProjectsSection() {
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent"
                   />
-                  <span className="absolute right-3 top-3 rounded-full border border-white/40 bg-black/30 px-3 py-1 text-[10px] font-medium text-white backdrop-blur-md">
+                  <span className="absolute right-3 top-3 rounded-full border border-white/40 bg-black/35 px-3 py-1 text-[10px] font-medium text-white backdrop-blur-md">
                     {hasLive ? "Live" : project.status}
                   </span>
                 </div>
 
-                {/* Clean card body */}
                 <div className="flex flex-1 flex-col justify-between p-6">
                   <div>
                     <h3 className="font-serif-display text-2xl font-medium tracking-tight text-slate-900">
                       {project.name}
                     </h3>
-                    <p className="mt-1 text-xs font-medium text-violet-700/85">
+                    <p className="mt-1 text-xs font-medium text-violet-700/90">
                       {project.tagline}
                     </p>
                     <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                      {project.description}
+                      {project.shortDescription}
                     </p>
                   </div>
 
@@ -127,21 +140,9 @@ export function ProjectsSection() {
                       ))}
                     </div>
 
-                    <a
-                      href={project.liveUrl}
-                      onClick={(e) => {
-                        if (!hasLive) e.preventDefault();
-                      }}
-                      aria-disabled={!hasLive}
-                      title={hasLive ? `Open ${project.name}` : "Link coming soon"}
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
-                        hasLive
-                          ? "border-slate-900/15 bg-slate-900 text-white hover:scale-105"
-                          : "cursor-default border-slate-900/10 bg-slate-100 text-slate-400"
-                      }`}
-                    >
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-900/12 bg-slate-900 text-white transition-transform duration-300 group-hover:scale-105">
                       <ArrowUpRight className="h-4 w-4" />
-                    </a>
+                    </span>
                   </div>
                 </div>
               </article>
@@ -149,6 +150,111 @@ export function ProjectsSection() {
           })}
         </div>
       </div>
+
+      {/* Full Project Details Modal */}
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selected.name}
+          onClick={() => setSelected(null)}
+          className="fixed inset-0 z-[105] flex items-center justify-center bg-[#050914]/70 p-4 backdrop-blur-xl sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-pop relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[2rem] border border-white/80 bg-white/95 p-6 text-slate-900 shadow-2xl sm:p-8"
+          >
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label="Close project details"
+              className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full border border-slate-900/10 bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="mb-5 overflow-hidden rounded-2xl border border-slate-900/10">
+              <img
+                src={selected.image}
+                alt={selected.alt}
+                className="aspect-[16/9] w-full object-cover"
+              />
+            </div>
+
+            <span className="inline-flex rounded-full bg-violet-100 px-3 py-1 text-[11px] font-medium text-violet-800">
+              {selected.tagline}
+            </span>
+            <h3 className="font-serif-display mt-3 text-3xl font-medium tracking-tight text-slate-950 sm:text-4xl">
+              {selected.name}
+            </h3>
+
+            {selected.meta && (
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {selected.meta.map((m) => (
+                  <div
+                    key={m.label}
+                    className="rounded-xl border border-slate-900/[0.08] bg-slate-50 px-3.5 py-2.5"
+                  >
+                    <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                      {m.label}
+                    </p>
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900">
+                      {m.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="mt-5 text-[15px] leading-relaxed text-slate-700">
+              {selected.fullDescription}
+            </p>
+
+            <h4 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+              Key Capabilities &amp; Features
+            </h4>
+            <ul className="mt-3 space-y-2">
+              {selected.highlights.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700"
+                >
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-slate-900/10 pt-5">
+              <div className="flex flex-wrap gap-1.5">
+                {selected.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <span className="rounded-full border border-slate-900/10 bg-slate-100 px-4 py-2 text-xs font-medium text-slate-600">
+                {selected.liveUrl !== "#" ? (
+                  <a
+                    href={selected.liveUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-900"
+                  >
+                    Visit Project <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                ) : (
+                  selected.status
+                )}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
