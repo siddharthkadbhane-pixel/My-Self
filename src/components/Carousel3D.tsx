@@ -16,6 +16,9 @@ export function Carousel3D() {
   const next = () => setActive((i) => (i + 1) % total);
 
   useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("modal-scroll-lock", { detail: Boolean(selected) })
+    );
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelected(null);
       if (selected) return;
@@ -223,12 +226,14 @@ export function Carousel3D() {
           role="dialog"
           aria-modal="true"
           aria-label={selected.title}
+          data-lenis-prevent
           onClick={() => setSelected(null)}
           className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050914]/75 p-4 backdrop-blur-xl sm:p-8"
         >
           <div
+            data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-pop liquid-glass-panel relative grid max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[2rem] p-4 sm:p-6 md:grid-cols-12 md:gap-8"
+            className="animate-modal-pop modal-scroll-dark liquid-glass-panel relative grid max-h-[88vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-[2rem] p-4 sm:p-6 md:grid-cols-12 md:gap-8"
           >
             <button
               type="button"

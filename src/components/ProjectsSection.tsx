@@ -13,12 +13,17 @@ export function ProjectsSection() {
   const [selected, setSelected] = useState<ProjectItem | null>(null);
 
   useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("modal-scroll-lock", { detail: Boolean(selected) })
+    );
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelected(null);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [selected]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -164,12 +169,14 @@ export function ProjectsSection() {
           role="dialog"
           aria-modal="true"
           aria-label={selected.name}
+          data-lenis-prevent
           onClick={() => setSelected(null)}
           className="fixed inset-0 z-[105] flex items-center justify-center bg-[#050914]/70 p-4 backdrop-blur-xl sm:p-8"
         >
           <div
+            data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-pop relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[2rem] border border-white/80 bg-white/95 p-6 text-slate-900 shadow-2xl sm:p-8"
+            className="animate-modal-pop modal-scroll relative max-h-[88vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-[2rem] border border-white/80 bg-white/95 p-6 text-slate-900 shadow-2xl sm:p-8"
           >
             <button
               type="button"

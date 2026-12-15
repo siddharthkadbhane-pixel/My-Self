@@ -41,14 +41,29 @@ export function PortfolioExperience({ videoMap = {} }: PortfolioExperienceProps)
     ).matches;
 
     const lenis = new Lenis({
-      duration: prefersReduced ? 0.4 : 1.05,
+      duration: prefersReduced ? 0.4 : 1.35,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !prefersReduced,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 0.72,
+      touchMultiplier: 0.9,
+      syncTouch: false,
     });
 
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
+
+    // Pause/resume Lenis cleanly whenever a modal opens or closes
+    const onModalLock = (e: Event) => {
+      const locked = Boolean((e as CustomEvent<boolean>).detail);
+      if (locked) {
+        lenis.stop();
+        document.body.style.overflow = "hidden";
+      } else {
+        document.body.style.overflow = "";
+        lenis.start();
+      }
+    };
+    window.addEventListener("modal-scroll-lock", onModalLock);
 
     const tickerCb = (time: number) => {
       lenis.raf(time * 1000);
@@ -91,9 +106,11 @@ export function PortfolioExperience({ videoMap = {} }: PortfolioExperienceProps)
     }, 350);
 
     return () => {
+      window.removeEventListener("modal-scroll-lock", onModalLock);
       window.removeEventListener("scroll", updateActiveSection);
       window.clearTimeout(refreshTimer);
       gsap.ticker.remove(tickerCb);
+      document.body.style.overflow = "";
       lenis.destroy();
       lenisRef.current = null;
     };

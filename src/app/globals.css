@@ -266,6 +266,42 @@ body {
   background: rgba(255, 255, 255, 0.48);
 }
 
+/* Clean subtle modal scrollbar (replaces thick black side bar) */
+.modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
+}
+.modal-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.modal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 18px 0;
+}
+.modal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.22);
+  border-radius: 9999px;
+}
+.modal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.38);
+}
+
+.modal-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+.modal-scroll-dark::-webkit-scrollbar {
+  width: 5px;
+}
+.modal-scroll-dark::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 18px 0;
+}
+.modal-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 9999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-scene-breathe,
   .animate-ken-burns-left,

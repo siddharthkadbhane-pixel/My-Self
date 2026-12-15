@@ -244,12 +244,18 @@ export function VideoScrollHero({
 
     for (let c = 0; c < CONCURRENCY; c++) loadNext();
 
-    // Butter-smooth 60fps canvas draw loop (< 0.3ms per frame, ZERO decoder stalls!)
+    // Fixed-max-speed 60fps canvas loop (smooth glide even on fast wheel spins!)
     let rafId = 0;
+    const MAX_STEP_PER_TICK = 0.85;
     const tick = () => {
       const diff = targetFrameRef.current - displayFrameRef.current;
       if (Math.abs(diff) > 0.02) {
-        displayFrameRef.current += diff * 0.18;
+        const rawStep = diff * 0.14;
+        const clampedStep = Math.max(
+          -MAX_STEP_PER_TICK,
+          Math.min(MAX_STEP_PER_TICK, rawStep)
+        );
+        displayFrameRef.current += clampedStep;
       } else {
         displayFrameRef.current = targetFrameRef.current;
       }
