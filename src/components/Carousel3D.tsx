@@ -176,7 +176,7 @@ export function Carousel3D() {
                   ? `Open ${stage.title} details`
                   : `Focus ${stage.title}`
               }
-              className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] p-2 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+              className="group absolute left-1/2 top-1/2 overflow-hidden rounded-[1.75rem] p-2 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
               style={{
                 width: "clamp(205px, 18vw, 250px)",
                 transform: `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
