@@ -274,26 +274,15 @@ export function VideoScrollHero({
     };
     rafId = requestAnimationFrame(tick);
 
-    // Responsive pinned scroll distance: brisk on phone, balanced on tablet, cinematic on laptop
+    // Use native CSS sticky stage (zero GSAP pin-spacer DOM mutations -> 100% React 19 safe!)
     const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
-      const getEnd = () =>
-        window.innerWidth < 768
-          ? "+=180%"
-          : window.innerWidth < 1024
-            ? "+=220%"
-            : "+=260%";
-
-      mm.add("all", () => {
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top top",
-          end: getEnd,
-          pin: true,
-          scrub: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
           const p = self.progress;
 
           // Circular portal reveal (0% → 12%)
@@ -344,8 +333,7 @@ export function VideoScrollHero({
           if (bgTransition) {
             bgTransition.style.opacity = String(easedExit);
           }
-          },
-        });
+        },
       });
     }, section);
 
@@ -401,10 +389,13 @@ export function VideoScrollHero({
     <section
       id="hero"
       ref={sectionRef}
-      onPointerEnter={() => setCursorInside(true)}
-      onPointerLeave={() => setCursorInside(false)}
-      className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#050914]"
+      className="relative h-[280svh] w-full bg-[#050914] sm:h-[320svh] lg:h-[360svh]"
     >
+      <div
+        onPointerEnter={() => setCursorInside(true)}
+        onPointerLeave={() => setCursorInside(false)}
+        className="sticky top-0 h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#050914]"
+      >
       <div
         ref={bgTransitionRef}
         aria-hidden="true"
@@ -575,6 +566,7 @@ export function VideoScrollHero({
           <span>Scroll to Explore</span>
           <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
         </button>
+      </div>
       </div>
     </section>
   );

@@ -179,7 +179,8 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
           }
 
           // Below-video calm nature channel (gentle, distinct warmth per section)
-          const targetAmbKey = st.inVideo ? "none" : st.section;
+          const targetAmbKey =
+            st.inVideo || st.section === "video" ? "none" : st.section;
           if (targetAmbKey !== ambSectionRef.current) {
             ambSectionRef.current = targetAmbKey;
             const ag = ambGainRef.current.gain;
@@ -190,7 +191,9 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
               ag.linearRampToValueAtTime(0.0001, now + 0.45);
             } else {
               const prof =
-                SECTION_EQ[targetAmbKey as Exclude<SyncAudioState["section"], "video">];
+                SECTION_EQ[
+                  targetAmbKey as Exclude<SyncAudioState["section"], "video">
+                ] ?? SECTION_EQ.pillars;
               const af = ambFilterRef.current.frequency;
               af.cancelScheduledValues(now);
               af.setValueAtTime(af.value, now);
