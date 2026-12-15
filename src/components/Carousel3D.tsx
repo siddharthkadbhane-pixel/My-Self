@@ -7,10 +7,27 @@ import { CAROUSEL_STAGES, StoryStage } from "@/data/stages";
 export function Carousel3D() {
   const [active, setActive] = useState(2);
   const [selected, setSelected] = useState<StoryStage | null>(null);
+  const [flippingIdx, setFlippingIdx] = useState<number | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const dragStartX = useRef<number | null>(null);
+  const flipTimerRef = useRef<number | null>(null);
   const wheelLockRef = useRef<number>(0);
   const total = CAROUSEL_STAGES.length;
+
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    };
+  }, []);
+
+  const openWithFlip = (idx: number, stage: StoryStage) => {
+    if (flippingIdx !== null) return;
+    setFlippingIdx(idx);
+    flipTimerRef.current = window.setTimeout(() => {
+      setSelected(stage);
+      setFlippingIdx(null);
+    }, 360);
+  };
 
   const prev = () => setActive((i) => (i - 1 + total) % total);
   const next = () => setActive((i) => (i + 1) % total);
@@ -119,12 +136,15 @@ export function Carousel3D() {
           if (abs > 3) return null;
 
           const isCenter = offset === 0;
+          const isFlipping = flippingIdx === idx;
           const translateX = offset * 212;
           const translateY = Math.abs(offset) * 10 + (isCenter ? -6 : 0);
-          const translateZ = isCenter ? 72 : -abs * 145;
-          const rotateY = offset * -22 + tilt.x * (isCenter ? 7 : 2.5);
-          const rotateX = -tilt.y * (isCenter ? 5 : 2);
-          const scale = isCenter ? 1.03 : Math.max(0.68, 1 - abs * 0.14);
+          const translateZ = isFlipping ? 120 : isCenter ? 72 : -abs * 145;
+          const rotateY = isFlipping
+            ? 180
+            : offset * -22 + tilt.x * (isCenter ? 7 : 2.5);
+          const rotateX = isFlipping ? 0 : -tilt.y * (isCenter ? 5 : 2);
+          const scale = isFlipping ? 1.1 : isCenter ? 1.03 : Math.max(0.68, 1 - abs * 0.14);
           const opacity = isCenter ? 1 : Math.max(0.2, 1 - abs * 0.34);
           const blur = isCenter ? 0 : abs * 2.4;
 
@@ -133,7 +153,7 @@ export function Carousel3D() {
               key={stage.id}
               type="button"
               onClick={() => {
-                if (isCenter) setSelected(stage);
+                if (isCenter) openWithFlip(idx, stage);
                 else setActive(idx);
               }}
               data-cursor={isCenter ? "Open" : "Focus"}
@@ -233,7 +253,7 @@ export function Carousel3D() {
           <div
             data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-pop modal-scroll-dark liquid-glass-panel relative grid max-h-[88vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-[2rem] p-4 sm:p-6 md:grid-cols-12 md:gap-8"
+            className="animate-modal-flip-expand modal-scroll-dark liquid-glass-panel relative grid max-h-[88vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-[2rem] p-4 sm:p-6 md:grid-cols-12 md:gap-8"
           >
             <button
               type="button"

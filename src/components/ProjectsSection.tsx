@@ -66,23 +66,21 @@ export function ProjectsSection() {
       />
 
       <div className="relative z-10 mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
-        <div className="project-reveal mb-12 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center rounded-full border border-slate-900/10 bg-white/80 px-4 py-1.5 text-[11px] font-medium tracking-wide text-slate-600 shadow-sm backdrop-blur-md">
-              Selected Projects
+        <div className="project-reveal mb-12">
+          <span className="inline-flex items-center rounded-full border border-slate-900/10 bg-white/80 px-4 py-1.5 text-[11px] font-medium tracking-wide text-slate-600 shadow-sm backdrop-blur-md">
+            Selected Projects
+          </span>
+          <h2
+            className="font-serif-display mt-4 font-medium leading-[1.04] tracking-tight text-[#0b1120] md:whitespace-nowrap"
+            style={{ fontSize: "clamp(2.1rem, 4.4vw, 3.9rem)" }}
+          >
+            Things I&rsquo;ve been{" "}
+            <span className="text-iridescent-deep italic font-normal">
+              building lately.
             </span>
-            <h2
-              className="font-serif-display mt-4 font-medium leading-[1.0] tracking-tight text-[#0b1120]"
-              style={{ fontSize: "clamp(2.3rem, 5vw, 4.2rem)" }}
-            >
-              Things I&rsquo;ve been{" "}
-              <span className="text-iridescent-deep italic font-normal">
-                building lately.
-              </span>
-            </h2>
-          </div>
+          </h2>
 
-          <p className="max-w-sm text-sm leading-relaxed text-slate-600">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-[15px]">
             Click any project to explore its capabilities and architecture, or
             use the arrow to launch it directly.
           </p>
