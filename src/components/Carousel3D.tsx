@@ -207,9 +207,9 @@ export function Carousel3D() {
               }`}
               style={{
                 width: isFlipped
-                  ? "min(88vw, 390px)"
+                  ? "min(92vw, 760px)"
                   : "clamp(205px, 18vw, 250px)",
-                height: isFlipped ? "min(76vh, 490px)" : "auto",
+                height: isFlipped ? "min(76vh, 460px)" : "auto",
                 aspectRatio: isFlipped ? undefined : "3 / 4",
                 transform: `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
                 transformStyle: "preserve-3d",
@@ -264,58 +264,79 @@ export function Carousel3D() {
                 </div>
               </div>
 
-              {/* BACK FACE: Full Description & Story right on the back of the same card! */}
+              {/* BACK FACE: Wide Liquid Glass card showing artwork + full story with live background reflection */}
               <div
                 data-lenis-prevent
                 onClick={(e) => e.stopPropagation()}
-                className="modal-scroll-dark absolute inset-0 flex flex-col justify-between overflow-y-auto overscroll-contain rounded-[1.75rem] border border-white/40 bg-[#0b1328]/92 p-7 text-left shadow-[0_32px_90px_rgba(0,0,0,0.85),0_0_50px_rgba(196,181,253,0.22)] backdrop-blur-2xl"
+                className="modal-scroll-dark absolute inset-0 grid grid-cols-1 gap-5 overflow-y-auto overscroll-contain rounded-[2rem] border border-white/40 bg-white/[0.09] p-5 text-left sm:grid-cols-12 sm:p-6"
                 style={{
                   transform: "rotateY(180deg)",
                   backfaceVisibility: "hidden",
                   WebkitBackfaceVisibility: "hidden",
+                  backdropFilter: "blur(28px) saturate(165%)",
+                  WebkitBackdropFilter: "blur(28px) saturate(165%)",
+                  boxShadow:
+                    "inset 0 1px 2px rgba(255,255,255,0.65), inset 0 -1px 1px rgba(255,255,255,0.12), 0 32px 90px rgba(0,0,0,0.62)",
                 }}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="rounded-full border border-white/20 bg-white/[0.08] px-3 py-1 text-[10.5px] font-medium tracking-wide text-violet-200">
-                      {stage.subtitle}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFlippedIdx(null);
-                      }}
-                      aria-label="Flip card back"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <h3 className="font-serif-display mt-5 text-3xl font-medium leading-tight text-white">
-                    {stage.title}
-                  </h3>
-
-                  <p className="mt-4 text-[14.5px] leading-relaxed text-white/85">
-                    {stage.fullStory}
-                  </p>
+                {/* Left: Crisp artwork reflection frame */}
+                <div className="relative overflow-hidden rounded-[1.4rem] border border-white/30 sm:col-span-5">
+                  <img
+                    src={stage.image}
+                    alt={stage.alt}
+                    draggable={false}
+                    className="h-48 w-full object-cover object-[50%_22%] sm:h-full"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-white/20"
+                  />
                 </div>
 
-                <div className="mt-6 border-t border-white/12 pt-5">
-                  <div className="flex flex-wrap gap-2">
-                    {stage.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-white/20 bg-white/[0.08] px-3 py-1 text-[11px] font-medium text-white/90"
-                      >
-                        {tag}
+                {/* Right: Story & tags on pure transparent Liquid Glass */}
+                <div className="flex flex-col justify-between sm:col-span-7">
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="rounded-full border border-white/30 bg-white/[0.12] px-3 py-1 text-[10.5px] font-medium tracking-wide text-white/95">
+                        {stage.subtitle}
                       </span>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setFlippedIdx(null);
+                        }}
+                        aria-label="Flip card back"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/35 bg-white/15 text-white transition-colors hover:bg-white/25"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <h3 className="font-serif-display mt-4 text-3xl font-medium leading-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
+                      {stage.title}
+                    </h3>
+
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-white/92 text-shadow-soft">
+                      {stage.fullStory}
+                    </p>
                   </div>
-                  <p className="mt-4 text-[11px] text-white/45">
-                    Click × or outside to flip back
-                  </p>
+
+                  <div className="mt-5 border-t border-white/20 pt-4">
+                    <div className="flex flex-wrap gap-2">
+                      {stage.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border border-white/28 bg-white/[0.12] px-3 py-1 text-[11px] font-medium text-white/95"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-3 text-[11px] text-white/60">
+                      Click × or outside to flip back
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
