@@ -14,10 +14,10 @@ interface AmbientAudioProps {
 }
 
 /**
- * Click-free, lag-free forward-only video sound:
- * - Plays ONLY when inside the video and scrolling UP -> DOWN.
- * - Uses smooth Web Audio gain envelope instead of constant play()/pause() thrashing.
- * - Cleanly silences when stopped, scrolling UP, or outside the video section.
+ * Zipper-free, flicker-free forward-only video sound:
+ * - Only ramps gain when target state actually CHANGES (never spams setTargetAtTime every 16ms).
+ * - Cleanly fades out BEFORE video exit shrink transition (and >= 0.35s before EOF).
+ * - Silences on reverse scroll (down -> up), pause, or outside the video.
  */
 export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
   const [playing, setPlaying] = useState(false);
@@ -28,6 +28,7 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
   const gainRef = useRef<GainNode | null>(null);
   const readyRef = useRef(false);
   const playingRef = useRef(false);
+  const audibleStateRef = useRef(false);
 
   const lastScrollYRef = useRef(0);
   const lastDownAtRef = useRef(0);
@@ -35,7 +36,10 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
 
   useEffect(() => {
     playingRef.current = playing;
-    if (!playing) setStatusLabel("Sound Off");
+    if (!playing) {
+      audibleStateRef.current = false;
+      setStatusLabel("Sound Off");
+    }
   }, [playing]);
 
   useEffect(() => {
@@ -57,6 +61,7 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
 
     let rafId = 0;
     let lastLabel = "";
+    let lastSeekAt = 0;
 
     const loop = () => {
       if (
@@ -69,48 +74,60 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
         const now = ctx.currentTime;
         const st = audioStateRef.current;
         const el = audioRef.current;
+        const dur = Number.isFinite(el.duration) ? el.duration : 9.9;
+        const nearEnd = st.videoTime >= dur - 0.35;
+
         const movingDown =
           scrollDirRef.current === 1 &&
-          performance.now() - lastDownAtRef.current < 320;
+          performance.now() - lastDownAtRef.current < 340;
 
-        if (st.inVideo && movingDown) {
-          const dur = Number.isFinite(el.duration) ? el.duration : 10;
-          const targetT = Math.max(0, Math.min(dur - 0.05, st.videoTime));
+        const shouldBeAudible = st.inVideo && movingDown && !nearEnd;
 
-          // Wide drift threshold (> 1.1s) avoids jarring seeks while keeping audio tightly aligned
-          if (Math.abs(el.currentTime - targetT) > 1.1) {
-            try {
-              el.currentTime = targetT;
-            } catch {
-              // ignore transient buffering seek
+        // Only schedule Web Audio gain ramp when state ACTUALLY transitions (zero zipper noise!)
+        if (shouldBeAudible !== audibleStateRef.current) {
+          audibleStateRef.current = shouldBeAudible;
+          const g = gainRef.current.gain;
+          g.cancelScheduledValues(now);
+          g.setValueAtTime(g.value, now);
+
+          if (shouldBeAudible) {
+            const targetT = Math.max(0, Math.min(dur - 0.4, st.videoTime));
+            if (Math.abs(el.currentTime - targetT) > 0.7 && performance.now() - lastSeekAt > 600) {
+              try {
+                el.currentTime = targetT;
+                lastSeekAt = performance.now();
+              } catch {
+                // ignore buffering seek
+              }
             }
+            if (el.paused) el.play().catch(() => {});
+            g.linearRampToValueAtTime(0.7, now + 0.14);
+          } else {
+            g.linearRampToValueAtTime(0.0001, now + 0.22);
           }
+        }
 
-          if (el.paused) {
-            el.play().catch(() => {});
-          }
-          gainRef.current.gain.setTargetAtTime(0.75, now, 0.12);
+        // Safely pause only after silence completes & outside active playback
+        if (
+          !shouldBeAudible &&
+          !el.paused &&
+          gainRef.current.gain.value <= 0.002 &&
+          performance.now() - lastDownAtRef.current > 900
+        ) {
+          el.pause();
+        }
 
-          if (lastLabel !== "Video Sync") {
-            lastLabel = "Video Sync";
-            setStatusLabel("Video Sync");
-          }
-        } else {
-          // Fade gain smoothly to silence — only pause once fully silent (> 1s idle) to eliminate clicks!
-          gainRef.current.gain.setTargetAtTime(0.0001, now, 0.14);
-          if (!el.paused && performance.now() - lastDownAtRef.current > 1400) {
-            el.pause();
-          }
-
-          const nextLabel = !st.inVideo
+        const nextLabel = shouldBeAudible
+          ? "Video Sync"
+          : !st.inVideo || nearEnd
             ? "Quiet"
             : scrollDirRef.current === -1
               ? "Muted (Up)"
               : "Paused";
-          if (nextLabel !== lastLabel) {
-            lastLabel = nextLabel;
-            setStatusLabel(nextLabel);
-          }
+
+        if (nextLabel !== lastLabel) {
+          lastLabel = nextLabel;
+          setStatusLabel(nextLabel);
         }
       }
 
@@ -156,18 +173,22 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
     ensureGraph();
     const ctx = ctxRef.current;
     const el = audioRef.current;
-    if (!ctx || !el) return;
+    const gain = gainRef.current;
+    if (!ctx || !el || !gain) return;
 
     if (playing) {
-      gainRef.current?.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.1);
-      window.setTimeout(() => el.pause(), 220);
+      audibleStateRef.current = false;
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.14);
+      window.setTimeout(() => el.pause(), 200);
       setPlaying(false);
       return;
     }
 
     try {
       if (ctx.state === "suspended") await ctx.resume();
-      el.play().catch(() => {});
       setPlaying(true);
     } catch {
       setPlaying(false);
@@ -181,7 +202,7 @@ export function AmbientAudio({ audioStateRef }: AmbientAudioProps) {
       type="button"
       onClick={toggle}
       aria-label={playing ? "Mute video sound" : "Enable video sound"}
-      className="liquid-glass-pill fixed bottom-4 right-4 z-[90] flex items-center gap-2.5 rounded-full px-3.5 py-2 text-white/95 sm:bottom-6 sm:right-6 sm:px-4 sm:py-2.5"
+      className="fixed bottom-4 right-4 z-[90] flex items-center gap-2.5 rounded-full border border-white/25 bg-[#071120]/70 px-3.5 py-2 text-white/95 shadow-[0_8px_28px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:bg-[#071120]/85 sm:bottom-6 sm:right-6 sm:px-4 sm:py-2.5"
     >
       <span className="flex h-3 items-end gap-[2.5px]" aria-hidden="true">
         {[0, 0.22, 0.44, 0.14].map((delay, i) => (

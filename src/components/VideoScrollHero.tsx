@@ -244,13 +244,13 @@ export function VideoScrollHero({
 
     for (let c = 0; c < CONCURRENCY; c++) loadNext();
 
-    // Smooth responsive 60fps canvas loop (snappy yet silky glide)
+    // Snappy, fluid 60fps canvas loop
     let rafId = 0;
-    const MAX_STEP_PER_TICK = 2.2;
+    const MAX_STEP_PER_TICK = 5.0;
     const tick = () => {
       const diff = targetFrameRef.current - displayFrameRef.current;
       if (Math.abs(diff) > 0.02) {
-        const rawStep = diff * 0.2;
+        const rawStep = diff * 0.28;
         const clampedStep = Math.max(
           -MAX_STEP_PER_TICK,
           Math.min(MAX_STEP_PER_TICK, rawStep)
@@ -279,7 +279,7 @@ export function VideoScrollHero({
       ScrollTrigger.create({
         trigger: section,
         start: "top top",
-        end: "+=340%",
+        end: "+=260%",
         pin: true,
         scrub: true,
         anticipatePin: 1,
@@ -304,7 +304,8 @@ export function VideoScrollHero({
           // Instant 60fps canvas frame scrub (12% → 88%)
           const videoP = Math.max(0, Math.min(1, (p - 0.12) / 0.76));
           targetFrameRef.current = videoP * (TOTAL_FRAMES - 1);
-          onVideoSync?.(p < 0.96, videoP * VIDEO_DURATION_SEC);
+          // End audio cleanly BEFORE exit shrink transition (at p = 0.85) to prevent EOF flicker/noise
+          onVideoSync?.(p >= 0.1 && p < 0.85, videoP * VIDEO_DURATION_SEC);
 
           if (progRailRef.current) {
             progRailRef.current.style.transform = `scaleY(${Math.max(0.02, videoP)})`;
@@ -493,7 +494,7 @@ export function VideoScrollHero({
               </div>
 
               {beat.details && (
-                <div className="absolute bottom-12 right-14 hidden flex-col items-end gap-2 md:flex">
+                <div className="absolute bottom-24 right-6 hidden flex-col items-end gap-2 md:flex lg:right-14">
                   {beat.details.map((d) => (
                     <div
                       key={d.k}

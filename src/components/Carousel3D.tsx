@@ -81,8 +81,8 @@ export function Carousel3D() {
         className="pointer-events-none absolute left-1/2 top-1/2 h-[55vh] w-[55vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-tr from-violet-500/20 via-pink-400/15 to-sky-400/20 blur-[110px]"
       />
 
-      {/* Header cleanly well below fixed navbar with generous breathing room */}
-      <div className="relative z-20 mx-auto max-w-4xl px-6 pb-6 pt-28 text-center sm:pt-32 md:pt-36">
+      {/* Header cleanly well below fixed navbar with crisp spacing */}
+      <div className="relative z-20 mx-auto max-w-4xl px-6 pb-4 pt-24 text-center sm:pt-28">
         <div className="liquid-glass-pill mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
           <span className="text-[11px] font-medium tracking-wide text-white/90">
@@ -110,7 +110,7 @@ export function Carousel3D() {
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         data-cursor="Drag"
-        className="relative z-10 mx-auto mt-8 flex h-[430px] w-full max-w-7xl select-none items-center justify-center sm:h-[470px]"
+        className="relative z-10 mx-auto mt-6 flex h-[380px] w-full max-w-7xl select-none items-center justify-center sm:h-[400px]"
         style={{ perspective: "1400px" }}
       >
         {CAROUSEL_STAGES.map((stage, idx) => {
@@ -144,7 +144,7 @@ export function Carousel3D() {
               }
               className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] p-2 text-left transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
               style={{
-                width: "clamp(225px, 22vw, 290px)",
+                width: "clamp(205px, 18vw, 250px)",
                 transform: `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
                 opacity,
                 zIndex: 20 - abs * 4,
@@ -192,7 +192,7 @@ export function Carousel3D() {
       </div>
 
       {/* Controls */}
-      <div className="relative z-20 mt-10 flex items-center justify-center gap-4">
+      <div className="relative z-20 mt-6 flex items-center justify-center gap-4">
         <button
           type="button"
           onClick={prev}
