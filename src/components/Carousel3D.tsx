@@ -2,52 +2,44 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { CAROUSEL_STAGES, StoryStage } from "@/data/stages";
+import { CAROUSEL_STAGES } from "@/data/stages";
 
 export function Carousel3D() {
   const [active, setActive] = useState(2);
-  const [selected, setSelected] = useState<StoryStage | null>(null);
-  const [flippingIdx, setFlippingIdx] = useState<number | null>(null);
+  const [flippedIdx, setFlippedIdx] = useState<number | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const dragStartX = useRef<number | null>(null);
   const lastDragStepX = useRef<number>(0);
-  const flipTimerRef = useRef<number | null>(null);
   const wheelAccumRef = useRef<number>(0);
   const total = CAROUSEL_STAGES.length;
 
-  useEffect(() => {
-    return () => {
-      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
-    };
-  }, []);
+  const isExpanded = flippedIdx !== null;
 
-  const openWithFlip = (idx: number, stage: StoryStage) => {
-    if (flippingIdx !== null) return;
-    setFlippingIdx(idx);
-    flipTimerRef.current = window.setTimeout(() => {
-      setSelected(stage);
-      setFlippingIdx(null);
-    }, 360);
+  const prev = () => {
+    setFlippedIdx(null);
+    setActive((i) => (i - 1 + total) % total);
   };
-
-  const prev = () => setActive((i) => (i - 1 + total) % total);
-  const next = () => setActive((i) => (i + 1) % total);
+  const next = () => {
+    setFlippedIdx(null);
+    setActive((i) => (i + 1) % total);
+  };
 
   useEffect(() => {
     window.dispatchEvent(
-      new CustomEvent("modal-scroll-lock", { detail: Boolean(selected) })
+      new CustomEvent("modal-scroll-lock", { detail: isExpanded })
     );
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
-      if (selected) return;
+      if (e.key === "Escape") setFlippedIdx(null);
+      if (isExpanded) return;
       if (e.key === "ArrowLeft") prev();
       if (e.key === "ArrowRight") next();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected]);
+  }, [isExpanded]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    if (isExpanded) return;
     dragStartX.current = e.clientX;
     lastDragStepX.current = e.clientX;
   };
@@ -57,12 +49,12 @@ export function Carousel3D() {
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
+    if (isExpanded) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     setTilt({ x: nx, y: ny });
 
-    // Live multi-card scrubbing while dragging horizontally
     if (dragStartX.current !== null) {
       const dx = e.clientX - lastDragStepX.current;
       const stepPx = 95;
@@ -79,8 +71,8 @@ export function Carousel3D() {
     setTilt({ x: 0, y: 0 });
   };
 
-  // Fast, fluid multi-card horizontal wheel/trackpad scrolling
   const handleWheel = (e: React.WheelEvent) => {
+    if (isExpanded) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
       const delta = Math.abs(e.deltaX) > 0 ? e.deltaX : e.deltaY;
       wheelAccumRef.current += delta;
@@ -104,15 +96,26 @@ export function Carousel3D() {
     <section
       id="worlds-carousel"
       onWheel={handleWheel}
-      className="bg-dot-grid relative flex min-h-screen w-full flex-col justify-center overflow-hidden pb-24"
+      className="bg-dot-grid relative flex min-h-screen w-full flex-col justify-center overflow-hidden pb-20"
     >
-      {/* Subtle ambient iridescent glow behind centered card */}
+      {/* Subtle ambient iridescent glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/2 h-[55vh] w-[55vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-tr from-violet-500/20 via-pink-400/15 to-sky-400/20 blur-[110px]"
       />
 
-      {/* Header cleanly well below fixed navbar with crisp spacing */}
+      {/* Backdrop dim when a card is flipped open */}
+      <div
+        onClick={() => setFlippedIdx(null)}
+        aria-hidden={!isExpanded}
+        className={`fixed inset-0 z-30 bg-[#050914]/65 backdrop-blur-md transition-opacity duration-500 ${
+          isExpanded
+            ? "pointer-events-auto opacity-100"
+            : "pointer-events-none opacity-0"
+        }`}
+      />
+
+      {/* Header cleanly below navbar */}
       <div className="relative z-20 mx-auto max-w-4xl px-6 pb-4 pt-24 text-center sm:pt-28">
         <div className="liquid-glass-pill mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
@@ -126,101 +129,196 @@ export function Carousel3D() {
           style={{ fontSize: "clamp(2.4rem, 5.4vw, 4.6rem)" }}
         >
           Every chapter has{" "}
-          <span className="text-iridescent italic font-normal">its own sky.</span>
+          <span className="text-iridescent italic font-normal">
+            its own sky.
+          </span>
         </h2>
 
-        <p className="font-mono-label mx-auto mt-4 text-[10px] uppercase tracking-[0.22em] text-white/55">
-          Drag • Arrows • Scroll Controlled
+        <p className="font-mono-label mx-auto mt-3 text-[10px] uppercase tracking-[0.22em] text-white/55">
+          Drag • Horizontal Scroll • Click Card to Flip
         </p>
       </div>
 
-      {/* 3D Carousel Track */}
+      {/* 3D Carousel Track with True Two-Sided Flipping Cards */}
       <div
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        data-cursor="Drag"
-        className="relative z-10 mx-auto mt-6 flex h-[380px] w-full max-w-7xl select-none items-center justify-center sm:h-[400px]"
-        style={{ perspective: "1400px" }}
+        className="relative z-40 mx-auto mt-6 flex h-[390px] w-full max-w-7xl select-none items-center justify-center sm:h-[420px]"
+        style={{ perspective: "1500px" }}
       >
         {CAROUSEL_STAGES.map((stage, idx) => {
           const offset = getOffset(idx);
           const abs = Math.abs(offset);
-          if (abs > 3) return null;
+          if (abs > 3 && flippedIdx !== idx) return null;
 
           const isCenter = offset === 0;
-          const isFlipping = flippingIdx === idx;
-          const translateX = offset * 212;
-          const translateY = Math.abs(offset) * 10 + (isCenter ? -6 : 0);
-          const translateZ = isFlipping ? 120 : isCenter ? 72 : -abs * 145;
-          const rotateY = isFlipping
+          const isFlipped = flippedIdx === idx;
+          const translateX = isFlipped ? 0 : offset * 212;
+          const translateY = isFlipped
+            ? 0
+            : Math.abs(offset) * 10 + (isCenter ? -6 : 0);
+          const translateZ = isFlipped ? 180 : isCenter ? 72 : -abs * 145;
+          const rotateY = isFlipped
             ? 180
-            : offset * -22 + tilt.x * (isCenter ? 7 : 2.5);
-          const rotateX = isFlipping ? 0 : -tilt.y * (isCenter ? 5 : 2);
-          const scale = isFlipping ? 1.1 : isCenter ? 1.03 : Math.max(0.68, 1 - abs * 0.14);
-          const opacity = isCenter ? 1 : Math.max(0.2, 1 - abs * 0.34);
-          const blur = isCenter ? 0 : abs * 2.4;
+            : offset * -22 + tilt.x * (isCenter ? 6 : 2.5);
+          const rotateX = isFlipped ? 0 : -tilt.y * (isCenter ? 4 : 2);
+          const scale = isFlipped
+            ? 1
+            : isCenter
+              ? 1.03
+              : Math.max(0.68, 1 - abs * 0.14);
+          const opacity = isFlipped
+            ? 1
+            : isExpanded
+              ? 0.2
+              : isCenter
+                ? 1
+                : Math.max(0.22, 1 - abs * 0.32);
+          const blur = isFlipped ? 0 : isExpanded ? 3 : isCenter ? 0 : abs * 2;
 
           return (
-            <button
+            <div
               key={stage.id}
-              type="button"
               onClick={() => {
-                if (isCenter) openWithFlip(idx, stage);
+                if (isFlipped) return;
+                if (isCenter) setFlippedIdx(idx);
                 else setActive(idx);
               }}
-              data-cursor={isCenter ? "Open" : "Focus"}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  if (isCenter) setFlippedIdx(isFlipped ? null : idx);
+                  else setActive(idx);
+                }
+              }}
               aria-label={
-                isCenter
-                  ? `Open ${stage.title} details`
-                  : `Focus ${stage.title}`
+                isFlipped
+                  ? `${stage.title} description`
+                  : isCenter
+                    ? `Flip ${stage.title} to read description`
+                    : `Focus ${stage.title}`
               }
-              className="group absolute left-1/2 top-1/2 overflow-hidden rounded-[1.75rem] p-2 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+              className={`absolute left-1/2 top-1/2 cursor-pointer transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+                isFlipped ? "z-50" : ""
+              }`}
               style={{
-                width: "clamp(205px, 18vw, 250px)",
+                width: isFlipped
+                  ? "min(88vw, 390px)"
+                  : "clamp(205px, 18vw, 250px)",
+                height: isFlipped ? "min(76vh, 490px)" : "auto",
+                aspectRatio: isFlipped ? undefined : "3 / 4",
                 transform: `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
+                transformStyle: "preserve-3d",
                 opacity,
-                zIndex: 20 - abs * 4,
+                zIndex: isFlipped ? 60 : 20 - abs * 4,
                 filter: blur ? `blur(${blur}px)` : "none",
-                background: isCenter
-                  ? "linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06))"
-                  : "rgba(255,255,255,0.04)",
-                border: isCenter
-                  ? "1px solid rgba(255,255,255,0.58)"
-                  : "1px solid rgba(255,255,255,0.18)",
-                boxShadow: isCenter
-                  ? "inset 0 1px 2px rgba(255,255,255,0.7), 0 28px 64px -16px rgba(0,0,0,0.75), 0 0 42px rgba(196,181,253,0.18)"
-                  : "0 18px 40px -14px rgba(0,0,0,0.55)",
-                backdropFilter: "blur(20px)",
               }}
             >
-              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[1.35rem]">
-                <img
-                  src={stage.image}
-                  alt={stage.alt}
-                  draggable={false}
-                  className="h-full w-full object-cover object-[50%_22%] transition-transform duration-700 group-hover:scale-105"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#050914]/90 via-transparent to-transparent"
-                />
+              {/* FRONT FACE: Artwork */}
+              <div
+                className="absolute inset-0 overflow-hidden rounded-[1.75rem] p-2"
+                style={{
+                  backfaceVisibility: "hidden",
+                  WebkitBackfaceVisibility: "hidden",
+                  background: isCenter
+                    ? "linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06))"
+                    : "rgba(255,255,255,0.04)",
+                  border: isCenter
+                    ? "1px solid rgba(255,255,255,0.58)"
+                    : "1px solid rgba(255,255,255,0.18)",
+                  boxShadow: isCenter
+                    ? "inset 0 1px 2px rgba(255,255,255,0.7), 0 28px 64px -16px rgba(0,0,0,0.75), 0 0 42px rgba(196,181,253,0.18)"
+                    : "0 18px 40px -14px rgba(0,0,0,0.55)",
+                  backdropFilter: "blur(20px)",
+                }}
+              >
+                <div className="relative h-full w-full overflow-hidden rounded-[1.35rem]">
+                  <img
+                    src={stage.image}
+                    alt={stage.alt}
+                    draggable={false}
+                    className="h-full w-full object-cover object-[50%_22%]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#050914]/90 via-transparent to-transparent"
+                  />
 
-                <span className="font-mono-label absolute left-3 top-3 rounded-full border border-white/30 bg-black/30 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.16em] text-white backdrop-blur-md">
-                  {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-                </span>
+                  <span className="font-mono-label absolute left-3 top-3 rounded-full border border-white/30 bg-black/35 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.16em] text-white backdrop-blur-md">
+                    {String(idx + 1).padStart(2, "0")} /{" "}
+                    {String(total).padStart(2, "0")}
+                  </span>
 
-                <div className="absolute bottom-3.5 left-3.5 right-3.5">
-                  <p className="font-mono-label text-[9.5px] uppercase tracking-[0.18em] text-violet-200/90">
-                    {stage.subtitle}
-                  </p>
-                  <h3 className="font-serif-display mt-0.5 text-xl font-medium leading-tight text-white">
-                    {stage.title}
-                  </h3>
+                  <div className="absolute bottom-3.5 left-3.5 right-3.5">
+                    <p className="font-mono-label text-[9.5px] uppercase tracking-[0.18em] text-violet-200/90">
+                      {stage.subtitle}
+                    </p>
+                    <h3 className="font-serif-display mt-0.5 text-xl font-medium leading-tight text-white">
+                      {stage.title}
+                    </h3>
+                  </div>
                 </div>
               </div>
-            </button>
+
+              {/* BACK FACE: Full Description & Story right on the back of the same card! */}
+              <div
+                data-lenis-prevent
+                onClick={(e) => e.stopPropagation()}
+                className="modal-scroll-dark absolute inset-0 flex flex-col justify-between overflow-y-auto overscroll-contain rounded-[1.75rem] border border-white/40 bg-[#0b1328]/92 p-7 text-left shadow-[0_32px_90px_rgba(0,0,0,0.85),0_0_50px_rgba(196,181,253,0.22)] backdrop-blur-2xl"
+                style={{
+                  transform: "rotateY(180deg)",
+                  backfaceVisibility: "hidden",
+                  WebkitBackfaceVisibility: "hidden",
+                }}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="rounded-full border border-white/20 bg-white/[0.08] px-3 py-1 text-[10.5px] font-medium tracking-wide text-violet-200">
+                      {stage.subtitle}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setFlippedIdx(null);
+                      }}
+                      aria-label="Flip card back"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <h3 className="font-serif-display mt-5 text-3xl font-medium leading-tight text-white">
+                    {stage.title}
+                  </h3>
+
+                  <p className="mt-4 text-[14.5px] leading-relaxed text-white/85">
+                    {stage.fullStory}
+                  </p>
+                </div>
+
+                <div className="mt-6 border-t border-white/12 pt-5">
+                  <div className="flex flex-wrap gap-2">
+                    {stage.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-white/20 bg-white/[0.08] px-3 py-1 text-[11px] font-medium text-white/90"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-4 text-[11px] text-white/45">
+                    Click × or outside to flip back
+                  </p>
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>
@@ -230,7 +328,6 @@ export function Carousel3D() {
         <button
           type="button"
           onClick={prev}
-          data-cursor="Prev"
           aria-label="Previous card"
           className="liquid-glass-pill flex h-11 w-11 items-center justify-center rounded-full text-white hover:scale-105"
         >
@@ -239,85 +336,20 @@ export function Carousel3D() {
 
         <div className="liquid-glass-pill flex items-center gap-2 rounded-full px-5 py-2.5">
           <span className="font-mono-label text-xs font-medium tracking-[0.18em] text-white">
-            {String(active + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+            {String(active + 1).padStart(2, "0")} /{" "}
+            {String(total).padStart(2, "0")}
           </span>
         </div>
 
         <button
           type="button"
           onClick={next}
-          data-cursor="Next"
           aria-label="Next card"
           className="liquid-glass-pill flex h-11 w-11 items-center justify-center rounded-full text-white hover:scale-105"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
-
-      {/* Glassmorphic modal */}
-      {selected && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={selected.title}
-          data-lenis-prevent
-          onClick={() => setSelected(null)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050914]/75 p-4 backdrop-blur-xl sm:p-8"
-        >
-          <div
-            data-lenis-prevent
-            onClick={(e) => e.stopPropagation()}
-            className="animate-modal-flip-expand modal-scroll-dark liquid-glass-panel relative grid max-h-[88vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-[2rem] p-4 sm:p-6 md:grid-cols-12 md:gap-8"
-          >
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              data-cursor="Close"
-              aria-label="Close modal"
-              className="liquid-glass-pill absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full text-white hover:scale-105"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="md:col-span-6">
-              <div className="overflow-hidden rounded-[1.5rem] border border-white/25">
-                <img
-                  src={selected.image}
-                  alt={selected.alt}
-                  className="max-h-[70vh] w-full object-cover object-[50%_22%]"
-                />
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-col justify-center md:col-span-6 md:mt-0">
-              <span className="text-[11px] font-medium tracking-wide text-violet-200/90">
-                {selected.subtitle}
-              </span>
-              <h3 className="font-serif-display mt-2 text-3xl font-medium leading-tight text-white sm:text-4xl">
-                {selected.title}
-              </h3>
-              <p className="mt-1.5 text-xs uppercase tracking-[0.18em] text-white/65">
-                {selected.subtitle}
-              </p>
-
-              <p className="mt-5 text-[15px] leading-relaxed text-white/88">
-                {selected.fullStory}
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-2">
-                {selected.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-white/25 bg-white/[0.08] px-3.5 py-1.5 text-xs font-medium text-white/90"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
