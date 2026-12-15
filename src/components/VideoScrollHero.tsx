@@ -274,16 +274,26 @@ export function VideoScrollHero({
     };
     rafId = requestAnimationFrame(tick);
 
-    // Pinned ScrollTrigger choreography
+    // Responsive pinned scroll distance: brisk on phone, balanced on tablet, cinematic on laptop
     const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: section,
-        start: "top top",
-        end: "+=260%",
-        pin: true,
-        scrub: true,
-        anticipatePin: 1,
-        onUpdate: (self) => {
+      const mm = gsap.matchMedia();
+      const getEnd = () =>
+        window.innerWidth < 768
+          ? "+=180%"
+          : window.innerWidth < 1024
+            ? "+=220%"
+            : "+=260%";
+
+      mm.add("all", () => {
+        ScrollTrigger.create({
+          trigger: section,
+          start: "top top",
+          end: getEnd,
+          pin: true,
+          scrub: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
           const p = self.progress;
 
           // Circular portal reveal (0% → 12%)
@@ -334,7 +344,8 @@ export function VideoScrollHero({
           if (bgTransition) {
             bgTransition.style.opacity = String(easedExit);
           }
-        },
+          },
+        });
       });
     }, section);
 
@@ -392,7 +403,7 @@ export function VideoScrollHero({
       ref={sectionRef}
       onPointerEnter={() => setCursorInside(true)}
       onPointerLeave={() => setCursorInside(false)}
-      className="relative h-screen min-h-[600px] w-full overflow-hidden bg-[#050914]"
+      className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#050914]"
     >
       <div
         ref={bgTransitionRef}
@@ -458,8 +469,8 @@ export function VideoScrollHero({
                   : "translate-y-4 opacity-0"
               }`}
             >
-              <div className="absolute bottom-14 left-5 right-5 max-w-lg sm:bottom-12 sm:left-10 md:bottom-12 md:left-12 md:right-auto">
-                <div className="rounded-2xl border border-white/25 bg-[#050914]/42 p-5 shadow-xl backdrop-blur-md sm:p-6">
+              <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 right-4 max-w-lg sm:bottom-10 sm:left-10 md:bottom-12 md:left-12 md:right-auto">
+                <div className="rounded-2xl border border-white/25 bg-[#050914]/45 p-4 shadow-xl backdrop-blur-md sm:p-6">
                   <h2
                     className="font-serif-display font-medium leading-[1.04] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
                     style={{ fontSize: "clamp(1.65rem, 3.3vw, 2.75rem)" }}

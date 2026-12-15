@@ -87,7 +87,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
       {/* Two-column Tidalia final layout */}
       <div className="relative z-20 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-6 sm:px-10 md:grid-cols-12 lg:gap-16 lg:px-14">
         {/* Left Column: Serif + Gradient Finale Headline & CTAs */}
-        <div className="md:col-span-7">
+        <div className="text-center md:col-span-7 md:text-left">
           <div className="closing-reveal mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.06] px-4 py-1.5 backdrop-blur-xl">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-pink-300" />
             <span className="text-[11px] font-medium tracking-wide text-white/90">
@@ -97,7 +97,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
 
           <h2
             className="closing-reveal font-serif-display font-medium leading-[0.98] tracking-tight text-white"
-            style={{ fontSize: "clamp(2.8rem, 6vw, 5.2rem)" }}
+            style={{ fontSize: "clamp(2.5rem, 6vw, 5.2rem)" }}
           >
             Your next world is{" "}
             <span className="text-iridescent italic font-normal">
@@ -105,12 +105,12 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
             </span>
           </h2>
 
-          <p className="closing-reveal mt-5 max-w-lg text-[16px] leading-relaxed text-white/75">
+          <p className="closing-reveal mx-auto mt-5 max-w-lg text-[15px] leading-relaxed text-white/75 md:mx-0 sm:text-[16px]">
             {CLOSING_STAGE.shortDescription} {CLOSING_STAGE.fullStory}
           </p>
 
-          {/* Dual Primary CTAs matching Tidalia */}
-          <div className="closing-reveal mt-8 flex flex-wrap items-center gap-3">
+          {/* Dual Primary CTAs */}
+          <div className="closing-reveal mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
             <a
               href="mailto:hello@siddharth.dev"
               data-cursor="Open"
@@ -133,7 +133,7 @@ export function ClosingSection({ videoSrc, onBackToTop }: ClosingSectionProps) {
           </div>
 
           {/* Secondary social pills */}
-          <div className="closing-reveal mt-5 flex flex-wrap items-center gap-2.5">
+          <div className="closing-reveal mt-5 flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
             <a
               href="https://github.com/siddharthkadbhane-pixel"
               target="_blank"

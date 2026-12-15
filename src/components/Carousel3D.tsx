@@ -8,10 +8,23 @@ export function Carousel3D() {
   const [active, setActive] = useState(2);
   const [selected, setSelected] = useState<StoryStage | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [vw, setVw] = useState(1280);
   const dragStartX = useRef<number | null>(null);
   const lastDragStepX = useRef<number>(0);
   const wheelAccumRef = useRef<number>(0);
   const total = CAROUSEL_STAGES.length;
+
+  useEffect(() => {
+    const syncVw = () => setVw(window.innerWidth);
+    syncVw();
+    window.addEventListener("resize", syncVw);
+    return () => window.removeEventListener("resize", syncVw);
+  }, []);
+
+  const isMobile = vw < 640;
+  const isTablet = vw >= 640 && vw < 1024;
+  const cardStepX = isMobile ? 148 : isTablet ? 182 : 212;
+  const maxVisibleOffset = isMobile ? 1 : isTablet ? 2 : 3;
 
   const isExpanded = selected !== null;
 
@@ -133,16 +146,16 @@ export function Carousel3D() {
         onPointerUp={handlePointerUp}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative z-10 mx-auto mt-6 flex h-[390px] w-full max-w-7xl select-none items-center justify-center sm:h-[420px]"
+        className="relative z-10 mx-auto mt-6 flex h-[340px] w-full max-w-7xl select-none items-center justify-center sm:h-[400px] md:h-[420px]"
         style={{ perspective: "1500px" }}
       >
         {CAROUSEL_STAGES.map((stage, idx) => {
           const offset = getOffset(idx);
           const abs = Math.abs(offset);
-          if (abs > 3) return null;
+          if (abs > maxVisibleOffset) return null;
 
           const isCenter = offset === 0;
-          const translateX = offset * 212;
+          const translateX = offset * cardStepX;
           const translateY = Math.abs(offset) * 10 + (isCenter ? -6 : 0);
           const translateZ = isCenter ? 72 : -abs * 145;
           const rotateY = offset * -22 + tilt.x * (isCenter ? 6 : 2.5);
@@ -170,7 +183,9 @@ export function Carousel3D() {
               }
               className="group absolute left-1/2 top-1/2 overflow-hidden rounded-[1.75rem] p-2 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
               style={{
-                width: "clamp(205px, 18vw, 250px)",
+                width: isMobile
+                  ? "min(62vw, 220px)"
+                  : "clamp(195px, 19vw, 250px)",
                 aspectRatio: "3 / 4",
                 transform: `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
                 opacity,
